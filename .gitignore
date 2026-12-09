@@ -1,0 +1,5 @@
+node_modules/
+server.pid
+test/shots/
+*.log
+*-out.txt

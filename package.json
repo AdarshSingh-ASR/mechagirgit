@@ -1,0 +1,22 @@
+{
+  "name": "chameleon-hide",
+  "version": "1.0.0",
+  "description": "Server-authoritative multiplayer hide-and-seek: paint yourself to blend in, survive the Seekers.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node test/e2e.js",
+    "test:modes": "node test/modes.js",
+    "test:visual": "node test/visual.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "dependencies": {
+    "three": "^0.185.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}

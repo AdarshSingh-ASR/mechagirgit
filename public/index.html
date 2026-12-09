@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chameleon Hide 3D</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>%F0%9F%A6%8E</text></svg>" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ============ MENU ============ -->
+  <div id="screen-menu" class="screen">
+    <div class="menu-wrap">
+      <h1 class="logo">🦎 Chameleon <span>Hide&nbsp;3D</span></h1>
+      <p class="tagline">Paint yourself into the scenery. Don't get spotted.</p>
+
+      <div class="menu-grid">
+        <div class="card">
+          <h2>Create Room</h2>
+          <label>Your name <input id="m-name" maxlength="16" placeholder="Player" /></label>
+          <label>Stage
+            <select id="m-map">
+              <option value="manor">Manor House (easy)</option>
+              <option value="barn">Barn &amp; Farmstead (easy)</option>
+              <option value="sewer">Underground Sewer (dim, medium-hard)</option>
+              <option value="backrooms">The Backrooms (hard)</option>
+              <option value="frost">Frost Hotel (medium)</option>
+            </select>
+          </label>
+          <label>Mode
+            <select id="m-mode">
+              <option value="normal">Normal — survive the timer</option>
+              <option value="increasing_oni">Increasing Oni — caught hiders become Seekers</option>
+              <option value="score_attack">Score Attack — tags, no elimination</option>
+            </select>
+          </label>
+          <div class="row2">
+            <label>Prep (s) <input id="m-prep" type="number" min="15" max="120" value="40" /></label>
+            <label>Hunt (s) <input id="m-hunt" type="number" min="30" max="300" value="90" /></label>
+          </div>
+          <div class="row2">
+            <label>Seekers <input id="m-seekers" type="number" min="1" max="5" value="1" /></label>
+            <label class="check"><input id="m-public" type="checkbox" checked /> Public room</label>
+          </div>
+          <label>Password (optional) <input id="m-password" maxlength="24" placeholder="none" /></label>
+          <button id="btn-create" class="primary">Create Room</button>
+        </div>
+
+        <div class="card">
+          <h2>Join Room</h2>
+          <label>Your name <input id="j-name" maxlength="16" placeholder="Player" /></label>
+          <div class="row2">
+            <label>Room code <input id="j-code" maxlength="4" placeholder="ABCD" style="text-transform:uppercase" /></label>
+            <label>Password <input id="j-password" maxlength="24" placeholder="none" /></label>
+          </div>
+          <button id="btn-join" class="primary">Join by Code</button>
+          <h3>Public rooms</h3>
+          <div id="room-list" class="room-list"><em>Loading…</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LOBBY ============ -->
+  <div id="screen-lobby" class="screen hidden">
+    <div class="lobby-wrap">
+      <div class="lobby-head">
+        <h1>🦎 Chameleon Hide 3D</h1>
+        <div class="room-code-box">Room code <b id="l-code">----</b></div>
+      </div>
+      <div class="lobby-grid">
+        <div class="card">
+          <h2>Players (<span id="l-count">0</span>/10)</h2>
+          <ul id="l-players" class="player-list"></ul>
+          <button id="btn-ready" class="toggle">Ready</button>
+          <button id="btn-start" class="primary">Start Round</button>
+          <button id="btn-leave">Leave Room</button>
+        </div>
+        <div class="card">
+          <h2>Settings</h2>
+          <div id="l-settings" class="settings"></div>
+        </div>
+        <div class="card howto">
+          <h2>How to play</h2>
+          <ul>
+            <li><b>Hiders:</b> blend in. <b>WASD</b> move (camera-relative) · <b>Space</b> wall-stick, slide with A/D · <b>Shift</b> or walk away to release · <b>F</b> paint panel · click scenery near you to sample colors onto body parts · <b>G</b> quick-sample behind you · <b>Enter</b> lock pose (irreversible for the round).</li>
+            <li><b>Seekers:</b> eyes closed during Prep. Then first-person hunt: your spotlight cone is the detection volume. Bad camouflage + bright light + movement fills the suspicion meter.</li>
+            <li><b>Score:</b> hiders earn risk points while visible-but-unseen, +100 for surviving. Seekers earn +150 per catch.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div id="screen-game" class="screen hidden">
+    <div class="game-wrap full">
+      <div class="hud-top">
+        <div class="hud-left">
+          <span id="g-role" class="role-chip">—</span>
+          <span id="g-phase" class="phase-label">LOBBY</span>
+          <span id="g-timer" class="timer">0:00</span>
+          <span id="camo-hint" class="camo-hint hidden" title="Camouflage match to your surface">🎨</span>
+        </div>
+        <div class="hud-right">
+          <span class="room-code-box small">Room <b id="g-code">----</b></span>
+          <span id="g-locked-ind" class="locked-ind hidden">🔒 Locked</span>
+          <button id="btn-leave-game" class="small-btn">Leave</button>
+        </div>
+      </div>
+      <div class="stage-holder full">
+        <canvas id="stage"></canvas>
+        <div id="vignette" class="vignette hidden"></div>
+
+        <!-- Paint panel -->
+        <div id="paint-panel" class="paint-panel hidden">
+          <h3>Paint Panel <span class="hint">(F / Esc to close)</span></h3>
+          <p class="hint">1. pick a body part · 2. click scenery near you to sample · G samples behind you</p>
+          <div id="paint-regions" class="paint-regions"></div>
+          <div class="palette-row"><span class="hint">Recent samples:</span><div id="paint-palette" class="palette"></div></div>
+          <button id="btn-lock" class="primary">Lock Pose (Enter)</button>
+          <p class="hint warn">Locking is irreversible for this round.</p>
+        </div>
+
+        <!-- Center overlays -->
+        <div id="overlay-role" class="overlay hidden">
+          <div class="role-card">
+            <div id="role-title" class="role-title">HIDER</div>
+            <div id="role-desc" class="role-desc"></div>
+          </div>
+        </div>
+        <div id="overlay-eyes" class="overlay dark hidden">
+          <div class="eyes-card">🙈 Eyes closed — hiders are hiding…</div>
+        </div>
+        <div id="overlay-caught" class="overlay hidden">
+          <div class="caught-card">🚨 Spotted by <span id="caught-by">?</span>!</div>
+        </div>
+        <div id="overlay-results" class="overlay hidden">
+          <div class="results-card">
+            <h2 id="results-title">Round Results</h2>
+            <table id="results-table"></table>
+            <div class="results-actions">
+              <p class="hint" id="results-next">Back to lobby…</p>
+              <button id="btn-results-lobby" class="primary hidden">Return to Lobby</button>
+            </div>
+          </div>
+        </div>
+        <div id="overlay-spectate" class="overlay spectate hidden">👻 Spectating</div>
+        <div id="overlay-reconnect" class="overlay dark hidden">
+          <div class="eyes-card">📡 Connection lost — reconnecting…<br /><span id="reconnect-count" class="count">20</span></div>
+        </div>
+        <div id="click-hint" class="click-hint hidden">Click to look around</div>
+      </div>
+      <div class="hud-bottom">
+        <span id="g-hint" class="hint-line"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/shared/physics.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
